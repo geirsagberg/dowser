@@ -15,7 +15,7 @@ const extensionManifest = JSON.parse(readFileSync(join(extensionDir, 'manifest.j
 const launcher = join(hostDir, 'dowser-host.sh')
 
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
-// The browser starts the host with a minimal PATH, so point at this Node binary directly.
+// The browser starts the host with a minimal PATH, so point at this Bun binary directly.
 writeFileSync(launcher, `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(join(hostDir, 'host.ts'))}\n`)
 chmodSync(launcher, 0o755)
 
@@ -49,7 +49,7 @@ const chromiumBrowsers = [
 ]
   .map((path) => join(appSupport, path))
   .filter(existsSync)
-// The dev Chrome of npm run chrome reads hosts from its own profile folder.
+// The dev Chrome of bun run chrome reads hosts from its own profile folder.
 for (const dir of [...chromiumBrowsers, join(root, '.profiles', 'chrome')]) {
   register(dir, { allowed_origins: [`chrome-extension://${chromiumId}/`] })
 }

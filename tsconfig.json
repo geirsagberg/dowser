@@ -3,7 +3,7 @@
     "target": "esnext",
     "module": "nodenext",
     "lib": ["esnext"],
-    "types": ["node"],
+    "types": ["bun"],
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,

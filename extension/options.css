@@ -169,3 +169,7 @@ button:hover {
   color: var(--muted);
   font-size: 13px;
 }
+
+a {
+  color: var(--accent);
+}

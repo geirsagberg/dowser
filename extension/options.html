@@ -13,11 +13,11 @@
 
       <section id="host" aria-labelledby="host-heading" hidden>
         <h2 id="host-heading">Install the host</h2>
-        <p class="hint">Dowser needs its host on this Mac to search your files and open the editor. Install it with Node 24 or later:</p>
+        <p class="hint">Dowser needs its host on this Mac to search your files and open the editor. Install it with <a href="https://bun.sh">Bun</a>:</p>
         <pre><code>git clone https://github.com/geirsagberg/dowser
 cd dowser
-npm run setup</code></pre>
-        <p class="hint">Already have the folder? Run <code>git pull</code> and <code>npm run setup</code> in it.</p>
+bun run setup</code></pre>
+        <p class="hint">Already have the folder? Run <code>git pull</code> and <code>bun run setup</code> in it.</p>
         <p class="hint error" id="host-problem"></p>
         <button type="button" id="check-host">Check again</button>
       </section>
