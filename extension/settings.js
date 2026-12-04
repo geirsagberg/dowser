@@ -5,7 +5,8 @@ globalThis.browser ??= /** @type {any} */ (globalThis).chrome
 
 /** Editors offered by name. Any other command can be set in the settings. */
 const editorPresets = [
-  { name: 'Zed', command: 'zed {file}:{line}:{column}' },
+  // With the folder, Zed opens the file in the window that has it open, or opens it as the project.
+  { name: 'Zed', command: 'zed {root} {file}:{line}:{column}' },
   { name: 'VS Code', command: 'code --goto {file}:{line}:{column}' },
   { name: 'Cursor', command: 'cursor --goto {file}:{line}:{column}' },
 ]

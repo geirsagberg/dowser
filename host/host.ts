@@ -53,8 +53,13 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 /** Runs the editor command in a login shell, so it finds the same commands as your terminal. */
 function openInEditor(editor: string, root: string, location: Location) {
   if (!editor) return
-  const values: Record<string, string> = { file: quote(join(root, location.path)), line: String(location.line), column: String(location.column) }
-  const command = editor.replace(/\{(file|line|column)\}/g, (_, key: string) => values[key])
+  const values: Record<string, string> = {
+    root: quote(root),
+    file: quote(join(root, location.path)),
+    line: String(location.line),
+    column: String(location.column),
+  }
+  const command = editor.replace(/\{(root|file|line|column)\}/g, (_, key: string) => values[key])
   spawn(process.env.SHELL ?? '/bin/zsh', ['-lc', command], { detached: true, stdio: 'ignore' }).unref()
 }
 
