@@ -3,12 +3,13 @@
 // Chromium names the extension API chrome. Every context loads this file first.
 globalThis.browser ??= /** @type {any} */ (globalThis).chrome
 
-/** Editors offered by name. Any other command can be set in the settings. */
+/**
+ * Editors offered by name. Any other command can be set in the settings. Given the folder too,
+ * each editor opens the file in the window that has the folder open, or opens it as the project.
+ */
 const editorPresets = [
-  // With the folder, Zed opens the file in the window that has it open, or opens it as the project.
   { name: 'Zed', command: 'zed {root} {file}:{line}:{column}' },
-  { name: 'VS Code', command: 'code --goto {file}:{line}:{column}' },
-  { name: 'Cursor', command: 'cursor --goto {file}:{line}:{column}' },
+  { name: 'VS Code', command: 'code {root} --goto {file}:{line}:{column}' },
 ]
 
 /** @typedef {{ origin: string, root: string }} Site */
