@@ -1,7 +1,7 @@
 // Native messaging host: the browser starts it, sends one message on stdin and reads one reply.
 
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, join } from 'node:path'
 import { find, type Chooser, type Context, type Location, type SourceFile } from './find.ts'
@@ -39,6 +39,8 @@ function readSources(root: string): SourceFile[] {
     .filter((path) => extensions.has(extname(path)))
     .flatMap((path) => {
       try {
+        // A symlink could point outside the folder, so read only regular files.
+        if (!lstatSync(join(root, path)).isFile()) return []
         return [{ path, text: readFileSync(join(root, path), 'utf8') }]
       } catch {
         return []

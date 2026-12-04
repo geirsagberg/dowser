@@ -26,7 +26,7 @@ Option-click text on a site to set it up, or click the Retext toolbar button to 
 
 ## How it finds the text
 
-The extension sends the text, the marked part and clues from the page to the host. The host searches the repository's tracked files without using AI:
+The extension sends the text, the marked part and clues from the page to the host. The host searches the repository's files that git does not ignore, without using AI:
 
 1. Look for the marked words, or all the text when nothing is marked, matching whitespace the way the browser collapses it, and common HTML entities.
 2. If several places match, add surrounding words until one is left.

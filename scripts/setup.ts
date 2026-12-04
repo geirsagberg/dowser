@@ -14,8 +14,9 @@ const appSupport = join(homedir(), 'Library', 'Application Support')
 const extensionManifest = JSON.parse(readFileSync(join(extensionDir, 'manifest.json'), 'utf8'))
 const launcher = join(hostDir, 'retext-host.sh')
 
+const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 // The browser starts the host with a minimal PATH, so point at this Node binary directly.
-writeFileSync(launcher, `#!/bin/sh\nexec "${process.execPath}" "${join(hostDir, 'host.ts')}"\n`)
+writeFileSync(launcher, `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(join(hostDir, 'host.ts'))}\n`)
 chmodSync(launcher, 0o755)
 
 const host = { name: 'retext', description: 'Finds page text in source files and opens it in the editor', path: launcher, type: 'stdio' }

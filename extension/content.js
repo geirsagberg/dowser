@@ -85,7 +85,8 @@ function contextFor(/** @type {Range} */ range, /** @type {string} */ own) {
 
 /** Builds the overlay on first use, so it never interferes with the page's hydration. */
 function createUi() {
-  const root = document.createElement('retext-ui')
+  // A built-in element as host, so the page cannot define it and reach the closed shadow root.
+  const root = document.createElement('div')
   const shadow = root.attachShadow({ mode: 'closed' })
   shadow.innerHTML = `
     <style>
@@ -183,15 +184,18 @@ function offerEditor(/** @type {Range} */ range, /** @type {string} */ message) 
   const button = (/** @type {string} */ label, /** @type {string} */ value) => Object.assign(document.createElement('button'), { textContent: label, value })
   output.hidden = true
   text.textContent = `${message}\nOpen it in:`
-  choices.replaceChildren(...editorPresets.map(({ name, command }) => button(name, command)), button('Other…', 'other'))
+  // Buttons carry an index, never a command, so nothing in the page can choose what runs.
+  choices.replaceChildren(...editorPresets.map(({ name }, index) => button(name, String(index))), button('Other…', 'other'))
   form.hidden = false
   form.onsubmit = async (event) => {
     event.preventDefault()
     form.hidden = true
-    const editor = event.submitter?.getAttribute('value')
-    if (!editor) return
+    const choice = event.submitter?.getAttribute('value')
+    if (!choice) return
     try {
-      if (editor === 'other') return await ask({ type: 'openOptions' })
+      if (choice === 'other') return await ask({ type: 'openOptions' })
+      const editor = editorPresets[Number(choice)]?.command
+      if (!editor) return
       await saveSettings({ ...(await loadSettings()), editor })
       await open(range)
     } catch (error) {
@@ -273,7 +277,8 @@ window.addEventListener(
   'mousedown',
   (event) => {
     if (ui && !event.composedPath().includes(ui.root)) hideForms()
-    picked = mode !== 'off' && event.altKey && event.button === 0 ? rangeAt(event.clientX, event.clientY) : null
+    // Only real clicks count, so the page cannot trigger lookups with synthetic events.
+    picked = event.isTrusted && mode !== 'off' && event.altKey && event.button === 0 ? rangeAt(event.clientX, event.clientY) : null
     if (!picked) return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -283,7 +288,7 @@ window.addEventListener(
 window.addEventListener(
   'click',
   (event) => {
-    if (!picked) return
+    if (!picked || !event.isTrusted) return
     event.preventDefault()
     event.stopImmediatePropagation()
     if (mode === 'on') void open(picked)
