@@ -50,12 +50,14 @@ function addRow(/** @type {Partial<Site>} */ site = {}) {
       if (path) field(row, 'root').value = path
       await save()
     } catch (error) {
-      statusLine.textContent = `Could not reach the Retext host. Run npm run install-host. (${error instanceof Error ? error.message : error})`
+      statusLine.textContent = `Could not reach the Retext host. Run npm run setup. (${error instanceof Error ? error.message : error})`
     }
   })
   sitesList.append(row)
   return row
 }
+
+preset.lastElementChild?.before(...editorPresets.map(({ name, command }) => new Option(name, command)))
 
 function showEditor(/** @type {string} */ editor) {
   const isPreset = [...preset.options].some((option) => option.value === editor && editor !== 'custom')

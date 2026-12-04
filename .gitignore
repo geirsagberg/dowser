@@ -5,3 +5,4 @@ host/retext-choose
 dist/
 extension/.amo-upload-uuid
 .env
+.profiles/

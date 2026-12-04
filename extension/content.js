@@ -108,19 +108,24 @@ function createUi() {
       [hidden] { display: none; }
     </style>
     <output hidden></output>
-    <form method="dialog" hidden>
+    <form class="set-up" method="dialog" hidden>
       <p>Open text from ${location.host} in your editor?</p>
       <div>
         <button value="choose">Choose source folder…</button>
         <button value="ignore">Not on this site</button>
       </div>
     </form>
+    <form class="editor" method="dialog" hidden>
+      <p></p>
+      <div></div>
+    </form>
   `
   document.body.append(root)
   return {
     root,
     output: /** @type {HTMLOutputElement} */ (shadow.querySelector('output')),
-    form: /** @type {HTMLFormElement} */ (shadow.querySelector('form')),
+    setUpForm: /** @type {HTMLFormElement} */ (shadow.querySelector('form.set-up')),
+    editorForm: /** @type {HTMLFormElement} */ (shadow.querySelector('form.editor')),
   }
 }
 
@@ -128,6 +133,12 @@ function createUi() {
 let ui = null
 /** @type {number | undefined} */
 let toastTimer
+
+function hideForms() {
+  if (!ui) return
+  ui.setUpForm.hidden = true
+  ui.editorForm.hidden = true
+}
 
 function toast(/** @type {string} */ message, /** @type {boolean} */ isError) {
   const { output } = (ui ??= createUi())
@@ -145,20 +156,53 @@ function describe(/** @type {any} */ result) {
   return `Found in ${where(result.location)}`
 }
 
+/** Sends a message to the background script, which replies with { result } or { error }. */
+async function ask(/** @type {object} */ message) {
+  const reply = await browser.runtime.sendMessage(message)
+  if ('error' in reply) throw new Error(reply.error)
+  return reply.result
+}
+
 async function open(/** @type {Range} */ range) {
   const { text, start, end } = textFor(range)
   try {
     const context = contextFor(range, text)
-    const result = await browser.runtime.sendMessage({ type: 'find', url: location.href, text, start, end, context })
-    toast(describe(result), !result.ok)
+    const result = await ask({ type: 'find', url: location.href, text, start, end, context })
+    if (result.ok && !(await loadSettings()).editor) offerEditor(range, describe(result))
+    else toast(describe(result), !result.ok)
   } catch (error) {
     toast(`Retext host failed: ${error instanceof Error ? error.message : error}`, true)
   }
 }
 
+/** Shows where the text is and asks which editor to open it in. */
+function offerEditor(/** @type {Range} */ range, /** @type {string} */ message) {
+  const { output, editorForm: form } = (ui ??= createUi())
+  const text = /** @type {HTMLParagraphElement} */ (form.querySelector('p'))
+  const choices = /** @type {HTMLDivElement} */ (form.querySelector('div'))
+  const button = (/** @type {string} */ label, /** @type {string} */ value) => Object.assign(document.createElement('button'), { textContent: label, value })
+  output.hidden = true
+  text.textContent = `${message}\nOpen it in:`
+  choices.replaceChildren(...editorPresets.map(({ name, command }) => button(name, command)), button('Other…', 'other'))
+  form.hidden = false
+  form.onsubmit = async (event) => {
+    event.preventDefault()
+    form.hidden = true
+    const editor = event.submitter?.getAttribute('value')
+    if (!editor) return
+    try {
+      if (editor === 'other') return await ask({ type: 'openOptions' })
+      await saveSettings({ ...(await loadSettings()), editor })
+      await open(range)
+    } catch (error) {
+      toast(`Retext host failed: ${error instanceof Error ? error.message : error}`, true)
+    }
+  }
+}
+
 /** Asks for the site's source folder, then opens the text. Or stops asking on this site. */
 function offerSetUp(/** @type {Range} */ range) {
-  const { form } = (ui ??= createUi())
+  const { setUpForm: form } = (ui ??= createUi())
   form.hidden = false
   form.querySelector('button')?.focus()
   form.onsubmit = async (event) => {
@@ -171,7 +215,7 @@ function offerSetUp(/** @type {Range} */ range) {
       return
     }
     try {
-      const { path } = await browser.runtime.sendMessage({ type: 'chooseFolder' })
+      const { path } = await ask({ type: 'chooseFolder' })
       if (!path) return
       await saveSettings({ ...settings, sites: [...settings.sites, { origin, root: path }] })
       mode = 'on'
@@ -192,6 +236,7 @@ function updateHighlight(/** @type {boolean} */ optionHeld) {
   highlight.clear()
   const range = mode === 'on' && optionHeld ? rangeAt(pointer.x, pointer.y) : null
   if (range) highlight.add(range)
+  document.documentElement.classList.toggle('retext-pointing', highlight.size > 0)
 }
 
 /**
@@ -227,7 +272,7 @@ let picked = null
 window.addEventListener(
   'mousedown',
   (event) => {
-    if (ui && !event.composedPath().includes(ui.root)) ui.form.hidden = true
+    if (ui && !event.composedPath().includes(ui.root)) hideForms()
     picked = mode !== 'off' && event.altKey && event.button === 0 ? rangeAt(event.clientX, event.clientY) : null
     if (!picked) return
     event.preventDefault()
@@ -247,4 +292,4 @@ window.addEventListener(
   },
   true,
 )
-window.addEventListener('keydown', (event) => event.key === 'Escape' && ui && (ui.form.hidden = true), true)
+window.addEventListener('keydown', (event) => event.key === 'Escape' && hideForms(), true)

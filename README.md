@@ -1,28 +1,26 @@
 # Retext
 
-Open text on a web page at its source in your editor. Works with any framework that renders text from source, such as React or Razor. Firefox and Zen on macOS only for now.
+Open text on a web page at its source in your editor. Works with any framework that renders text from source, such as React or Razor. Firefox, Zen and Chromium browsers on macOS.
 
 Hold **Option** to highlight the text under the pointer, and **Option-click** to open it in the editor. To open only part of the text, mark it first, then Option-click the marked text. On a site that is not set up, the first Option-click asks for the site's source folder. Choose **Not on this site** to keep the browser's normal Option-click there.
 
-## Setup
+## Install
+
+Needs Node 24 or later.
 
 ```sh
-npm install
-npm run install-host
+git clone https://github.com/geirsagberg/retext
+cd retext
+npm run setup
 ```
 
-This registers the native messaging host that searches the files and opens the editor.
+This registers the native messaging host that searches the files and opens the editor, in every supported browser you have. The host runs from the clone, so keep the folder.
 
-Load the extension in Firefox or Zen from `about:debugging` → This Firefox → Load Temporary Add-on, and pick `extension/manifest.json`. It stays loaded until the browser restarts. Or run `npm run zen` to start Zen with a fresh profile.
+In Firefox or Zen, it also opens the latest signed extension. Confirm the install in the browser.
 
-To keep the extension installed after a restart, sign it with Mozilla as an unlisted extension. Create API keys at addons.mozilla.org under Developer Hub → Manage API Keys, and put them in `.env` in the main checkout. Worktrees read it from there:
+In Chrome, Brave, Edge, Vivaldi, Opera, Arc or Helium, open the extensions page, turn on developer mode, choose **Load unpacked** and pick the `extension` folder in the clone.
 
-```sh
-WEB_EXT_API_KEY=…
-WEB_EXT_API_SECRET=…
-```
-
-Then run `npm run release`, or `npm run release minor` or `major`. It raises the version in `extension/manifest.json` and signs it. Install the signed `.xpi` from `dist/` through `about:addons` → gear icon → Install Add-on From File.
+To update, run `git pull` and `npm run setup` again. In a Chromium browser, also click the reload button on Retext in the extensions page.
 
 Option-click text on a site to set it up, or click the Retext toolbar button to open the settings with a row ready for the current site. Pick the folder with the site's source and the editor to open. The editor command runs in your login shell.
 
@@ -35,8 +33,28 @@ The extension sends the text, the marked part and clues from the page to the hos
 3. Prefer matches between tags or quotes over matches inside code.
 4. Then prefer the match with the element's markup just before it and the page's nearby text in the same file.
 
-If several matches are still left, and the on-device Apple Intelligence model is available, it picks one. A model's pick is a guess, and the message says so. `npm run install-host` builds this part from `host/choose.swift` when Xcode is installed.
+If several matches are still left, and the on-device Apple Intelligence model is available, it picks one. A model's pick is a guess, and the message says so. `npm run setup` builds this part from `host/choose.swift` when Xcode is installed.
 
 In a monorepo, pick the app's folder rather than the repository root, so other apps are not searched.
 
 Tests are never picked. If it can't choose a match, it lists the candidates.
+
+## Development
+
+```sh
+npm install
+npm run setup
+```
+
+Run `npm run zen` or `npm run firefox` to start the browser with the extension loaded. It reloads when you change a file. The browser uses its own profile in `.profiles/`, so your sites and settings stay between runs and your normal profile is never touched.
+
+## Releasing
+
+Releases are signed with Mozilla as an unlisted extension. Create API keys at addons.mozilla.org under Developer Hub → Manage API Keys, and put them in `.env` in the main checkout. Worktrees read it from there:
+
+```sh
+WEB_EXT_API_KEY=…
+WEB_EXT_API_SECRET=…
+```
+
+Then run `npm run release`, or `npm run release minor` or `major`. It raises the version in `extension/manifest.json`, signs it, commits and tags the version, pushes, and publishes `dist/retext.xpi` as a GitHub release.

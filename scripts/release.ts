@@ -1,8 +1,9 @@
-// Raises the extension version and signs it with Mozilla as an unlisted add-on.
-// Usage: npm run release [patch|minor|major]. Puts the signed .xpi in dist/.
+// Raises the extension version, signs it with Mozilla as an unlisted add-on,
+// and publishes it as a GitHub release.
+// Usage: npm run release [patch|minor|major]. Puts the signed .xpi in dist/retext.xpi.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const part = process.argv[2] ?? 'patch'
@@ -36,3 +37,15 @@ try {
   writeFileSync(path, original)
   process.exit(1)
 }
+
+// A fixed name gives the latest release a stable download link.
+const signed = readdirSync('dist').find((name) => name.endsWith(`-${next}.xpi`))
+if (!signed) throw new Error(`No signed .xpi for ${next} in dist/.`)
+const xpi = join('dist', 'retext.xpi')
+renameSync(join('dist', signed), xpi)
+
+const tag = `v${next}`
+execFileSync('git', ['commit', '-m', `chore: release ${next}`, '--', path], { stdio: 'inherit' })
+execFileSync('git', ['tag', tag], { stdio: 'inherit' })
+execFileSync('git', ['push', '--atomic', 'origin', 'HEAD', tag], { stdio: 'inherit' })
+execFileSync('gh', ['release', 'create', tag, xpi, '--generate-notes'], { stdio: 'inherit' })

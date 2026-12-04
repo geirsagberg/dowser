@@ -1,14 +1,15 @@
 {
   "name": "retext",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
-    "install-host": "node host/install.ts",
+    "setup": "node scripts/setup.ts",
     "test": "node --test host/",
     "typecheck": "tsc && tsc -p extension",
     "release": "node scripts/release.ts",
-    "zen": "web-ext run --source-dir extension --firefox /Applications/Zen.app/Contents/MacOS/zen",
-    "firefox": "web-ext run --source-dir extension"
+    "zen": "mkdir -p .profiles && web-ext run --source-dir extension --firefox /Applications/Zen.app/Contents/MacOS/zen --firefox-profile .profiles/zen --profile-create-if-missing --keep-profile-changes --pref zen.widget.macos.activation-stand-in=false",
+    "firefox": "mkdir -p .profiles && web-ext run --source-dir extension --firefox-profile .profiles/firefox --profile-create-if-missing --keep-profile-changes"
   },
   "devDependencies": {
     "@types/firefox-webext-browser": "^120.0.0",
