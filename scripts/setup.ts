@@ -48,7 +48,10 @@ const chromiumBrowsers = [
 ]
   .map((path) => join(appSupport, path))
   .filter(existsSync)
-for (const dir of chromiumBrowsers) register(dir, { allowed_origins: [`chrome-extension://${chromiumId}/`] })
+// The dev Chrome of npm run chrome reads hosts from its own profile folder.
+for (const dir of [...chromiumBrowsers, join(root, '.profiles', 'chrome')]) {
+  register(dir, { allowed_origins: [`chrome-extension://${chromiumId}/`] })
+}
 
 // Picks between equal matches with the on-device Apple Intelligence model. Optional.
 try {

@@ -46,7 +46,7 @@ npm install
 npm run setup
 ```
 
-Run `npm run zen` or `npm run firefox` to start the browser with the extension loaded. It reloads when you change a file. The browser uses its own profile in `.profiles/`, so your sites and settings stay between runs and your normal profile is never touched.
+Run `npm run zen`, `npm run firefox` or `npm run chrome` to start the browser with the extension loaded. It reloads when you change a file. The browser uses its own profile in `.profiles/`, so your sites and settings stay between runs and your normal profile is never touched.
 
 ## Releasing
 
