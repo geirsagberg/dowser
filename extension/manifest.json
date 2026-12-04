@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Retext",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open text on a page at its source in your editor.",
   "browser_specific_settings": {
     "gecko": {
