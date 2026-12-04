@@ -45,7 +45,24 @@ const xpi = join('dist', 'dowser.xpi')
 renameSync(join('dist', signed), xpi)
 
 const tag = `v${next}`
+const notes = releaseNotes(`v${version}`)
 execFileSync('git', ['commit', '-m', `chore: release ${next}`, '--', path], { stdio: 'inherit' })
 execFileSync('git', ['tag', tag], { stdio: 'inherit' })
 execFileSync('git', ['push', '--atomic', 'origin', 'HEAD', tag], { stdio: 'inherit' })
-execFileSync('gh', ['release', 'create', tag, xpi, '--generate-notes'], { stdio: 'inherit' })
+// GitHub adds the full changelog link after our notes.
+execFileSync('gh', ['release', 'create', tag, xpi, '--generate-notes', '--notes', notes], { stdio: 'inherit' })
+
+// Lists the features and fixes committed since the previous release.
+function releaseNotes(previous: string) {
+  const subjects = execFileSync('git', ['log', '--format=%s', `${previous}..HEAD`], { encoding: 'utf8' }).split('\n')
+  const section = (title: string, type: string) => {
+    const items = subjects.flatMap((subject) => {
+      const match = subject.match(new RegExp(`^${type}(?:\\(.+?\\))?(!)?: (.+)$`))
+      if (!match) return []
+      const [, breaking, text] = match
+      return [`- ${text[0].toUpperCase()}${text.slice(1)}${breaking ? ' (breaking)' : ''}`]
+    })
+    return items.length ? `## ${title}\n\n${items.join('\n')}` : ''
+  }
+  return [section('Features', 'feat'), section('Fixes', 'fix')].filter(Boolean).join('\n\n')
+}
