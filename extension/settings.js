@@ -10,6 +10,9 @@ globalThis.browser ??= /** @type {any} */ (globalThis).chrome
 const editorPresets = [
   { name: 'Zed', command: 'zed {root} {file}:{line}:{column}' },
   { name: 'VS Code', command: 'code {root} --goto {file}:{line}:{column}' },
+  // JetBrains counts columns from 0, so these open at the start of the line.
+  { name: 'IntelliJ IDEA', command: 'idea {root} --line {line} {file}' },
+  { name: 'Rider', command: 'rider {root} --line {line} {file}' },
 ]
 
 /** @typedef {{ origin: string, root: string }} Site */
