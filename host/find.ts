@@ -1,4 +1,4 @@
-// Finds where a piece of rendered text lives in source files and plans an edit to it.
+// Finds where a piece of rendered text lives in source files.
 
 export type SourceFile = { path: string; text: string }
 
@@ -20,9 +20,7 @@ export type Chooser = (candidates: Candidate[]) => number | undefined
 const maxCandidates = 12
 const snippetBudget = 4000
 
-export type Plan =
-  | { ok: true; location: Location; edit?: { path: string; text: string }; alsoInTests: Location[]; chosenByModel: boolean }
-  | { ok: false; error: string; candidates: Location[] }
+export type Result = { ok: true; location: Location; chosenByModel: boolean } | { ok: false; error: string; candidates: Location[] }
 
 type Match = { file: SourceFile; start: number; end: number; bounds: number[] }
 
@@ -62,13 +60,10 @@ function matchAt(source: string, start: number, text: string): number[] | null {
       if (j === before) return null
       continue
     }
-    if (source[j] === text[i]) {
-      j++
-      continue
-    }
     const entity = Object.keys(entities).find((e) => entities[e] === text[i] && source.startsWith(e, j))
-    if (!entity) return null
-    j += entity.length
+    if (entity) j += entity.length
+    else if (source[j] === text[i]) j++
+    else return null
   }
   bounds.push(j)
   return bounds
@@ -176,49 +171,35 @@ function findUnique(files: SourceFile[], text: string, a: number, b: number, con
 
 const isTest = (path: string) => /(^|\/)(tests?|__tests__|e2e)\/|Tests\/|\.(test|spec)\.[jt]sx?$|Tests?\.cs$/.test(path)
 
-/** Characters we refuse to write, since they would need escaping in the source. */
-function unsafeChars(path: string, source: string, start: number, end: number, text: string): string[] {
-  const chars = new Set(['<', '>', '{', '}', '\\'])
-  if (/\.(cshtml|razor)$/.test(path)) chars.add('@')
-  for (const quote of ['"', "'", '`']) if (source[start - 1] === quote || source[end] === quote) chars.add(quote)
-  return [...chars].filter((c) => text.includes(c))
-}
-
 /**
- * Plans an edit that changes `oldText` to `newText`. When they are equal, only locates the text.
- * Both are rendered text with whitespace collapsed.
+ * Finds the source of `text[start, end)`, the part the user pointed at. The rest of `text`
+ * is the surrounding rendered text, used when the part alone matches several places.
+ * Text is rendered text with whitespace collapsed. Tests are never chosen.
  */
-export function plan(
+export function find(
   files: SourceFile[],
-  oldText: string,
-  newText: string,
+  text: string,
+  start = 0,
+  end = text.length,
   context: Context = { markup: [], nearby: [] },
   choose?: Chooser,
-): Plan {
-  if (!oldText) return { ok: false, error: 'No text to look for.', candidates: [] }
+): Result {
+  // Grow the part to whole words, since matches stop at word boundaries.
+  let a = start
+  let b = end
+  while (a > 0 && text[a - 1] !== ' ') a--
+  while (b < text.length && text[b] !== ' ') b++
+  if (a >= b) return { ok: false, error: 'No text to look for.', candidates: [] }
 
-  let p = 0
-  while (p < oldText.length && p < newText.length && oldText[p] === newText[p]) p++
-  let s = 0
-  while (s < oldText.length - p && s < newText.length - p && oldText.at(-1 - s) === newText.at(-1 - s)) s++
-
-  // The changed region, grown to whole words. With no change, the whole text.
-  let a = oldText === newText ? 0 : p
-  let b = oldText === newText ? oldText.length : oldText.length - s
-  while (a > 0 && oldText[a - 1] !== ' ') a--
-  while (b < oldText.length && oldText[b] !== ' ') b++
-  if (a === b) {
-    if (a > 0) a = wordSteps(oldText, a, b).left[0]
-    else b = wordSteps(oldText, a, b).right[0]
-  }
-  const replacement = newText.slice(a, newText.length - (oldText.length - b))
-
-  const sources = files.filter((f) => !isTest(f.path))
-  const tests = files.filter((f) => isTest(f.path))
-  const found = findUnique(sources, oldText, a, b, context)
-
+  const found = findUnique(
+    files.filter((f) => !isTest(f.path)),
+    text,
+    a,
+    b,
+    context,
+  )
   if (found.matches.length === 0) {
-    return { ok: false, error: `Could not find “${oldText.slice(a, b)}” in the source.`, candidates: [] }
+    return { ok: false, error: `Could not find “${text.slice(a, b)}” in the source.`, candidates: [] }
   }
   let chosenByModel = false
   if (found.matches.length > 1 && found.matches.length <= maxCandidates && choose) {
@@ -232,30 +213,10 @@ export function plan(
   if (found.matches.length > 1) {
     return {
       ok: false,
-      error: `“${oldText.slice(found.start, found.end)}” appears in ${found.matches.length} places.`,
+      error: `“${text.slice(found.start, found.end)}” appears in ${found.matches.length} places.`,
       candidates: found.matches.map((m) => locate(m)),
     }
   }
-
   const match = found.matches[0]
-  const from = match.bounds[a - found.start]
-  const to = match.bounds[b - found.start]
-  const location = locate(match, from)
-  const alsoInTests = findAll(tests, oldText).filter(looksLikeText).map((m) => locate(m))
-
-  if (oldText === newText) return { ok: true, location, alsoInTests, chosenByModel }
-
-  const unsafe = unsafeChars(match.file.path, match.file.text, match.start, match.end, replacement)
-  if (unsafe.length > 0) {
-    return { ok: false, error: `Edit it in the editor: ${unsafe.join(' ')} needs escaping here.`, candidates: [location] }
-  }
-
-  const source = match.file.text
-  return {
-    ok: true,
-    location,
-    edit: { path: match.file.path, text: source.slice(0, from) + replacement + source.slice(to) },
-    alsoInTests,
-    chosenByModel,
-  }
+  return { ok: true, location: locate(match, match.bounds[start - found.start]), chosenByModel }
 }

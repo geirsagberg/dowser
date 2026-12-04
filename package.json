@@ -6,7 +6,7 @@
     "install-host": "node host/install.ts",
     "test": "node --test host/",
     "typecheck": "tsc && tsc -p extension",
-    "sign": "web-ext sign --source-dir extension --ignore-files tsconfig.json --channel unlisted --artifacts-dir dist",
+    "release": "node scripts/release.ts",
     "zen": "web-ext run --source-dir extension --firefox /Applications/Zen.app/Contents/MacOS/zen",
     "firefox": "web-ext run --source-dir extension"
   },

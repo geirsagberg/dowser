@@ -1,12 +1,12 @@
 // Settings shared by the background script, the content script and the options page.
 
 /** @typedef {{ origin: string, root: string }} Site */
-/** @typedef {{ sites: Site[], editor: string }} Settings */
+/** @typedef {{ sites: Site[], editor: string, ignored: string[] }} Settings */
 
 /** @returns {Promise<Settings>} */
 async function loadSettings() {
   const { settings } = await browser.storage.local.get('settings')
-  return { sites: [], editor: '', ...settings }
+  return { sites: [], editor: '', ignored: [], ...settings }
 }
 
 function saveSettings(/** @type {Settings} */ settings) {

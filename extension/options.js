@@ -30,7 +30,7 @@ async function save() {
     if (origin && root) sites.push({ origin, root })
   }
   const editor = preset.value === 'custom' ? command.value.trim() : preset.value
-  await saveSettings({ sites, editor })
+  await saveSettings({ ...(await loadSettings()), sites, editor })
   statusLine.textContent = 'Saved'
 }
 

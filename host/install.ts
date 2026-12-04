@@ -16,7 +16,7 @@ chmodSync(launcher, 0o755)
 
 const manifest = {
   name: 'retext',
-  description: 'Writes text edits from the browser back to source files',
+  description: 'Finds page text in source files and opens it in the editor',
   path: launcher,
   type: 'stdio',
   allowed_extensions: [extensionId],

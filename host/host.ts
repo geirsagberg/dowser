@@ -1,13 +1,13 @@
 // Native messaging host: the browser starts it, sends one message on stdin and reads one reply.
 
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, join } from 'node:path'
-import { collapse, plan, type Chooser, type Context, type Location, type SourceFile } from './edit.ts'
+import { find, type Chooser, type Context, type Location, type SourceFile } from './find.ts'
 
-type EditRequest = { type: 'edit'; root: string; editor: string; url: string; oldText: string; newText: string; context: Context }
-type Request = { type: 'chooseFolder' } | EditRequest
+type FindRequest = { type: 'find'; root: string; editor: string; url: string; text: string; start: number; end: number; context: Context }
+type Request = { type: 'chooseFolder' } | FindRequest
 
 const extensions = new Set(['.cshtml', '.razor', '.html', '.tsx', '.jsx', '.ts', '.js', '.vue', '.svelte', '.json', '.resx', '.cs'])
 
@@ -69,10 +69,10 @@ function chooseFolder(): { path: string | null } {
 const chooserPath = join(import.meta.dirname, 'retext-choose')
 
 /** Asks the on-device model to pick a candidate, when the chooser is built. */
-function modelChooser(request: EditRequest): Chooser | undefined {
+function modelChooser(request: FindRequest): Chooser | undefined {
   if (!existsSync(chooserPath)) return undefined
   return (candidates) => {
-    const input = JSON.stringify({ text: collapse(request.oldText), url: request.url, nearby: request.context.nearby, candidates })
+    const input = JSON.stringify({ text: request.text.slice(request.start, request.end), url: request.url, nearby: request.context.nearby, candidates })
     try {
       const { candidate } = JSON.parse(execFileSync(chooserPath, { input, encoding: 'utf8', timeout: 30_000 }))
       return candidate > 0 ? candidate - 1 : undefined
@@ -87,16 +87,9 @@ async function handle(request: Request) {
   if (request.type === 'chooseFolder') return chooseFolder()
   const root = request.root.replace(/^~(?=\/)/, homedir())
 
-  const result = plan(readSources(root), collapse(request.oldText), collapse(request.newText), request.context, modelChooser(request))
-  if (!result.ok) {
-    if (result.candidates.length === 1) openInEditor(request.editor, root, result.candidates[0])
-    return result
-  }
-  // A model's choice is a guess: open it in the editor, but only save when the match is certain.
-  const save = result.edit && !result.chosenByModel
-  if (save) writeFileSync(join(root, result.edit!.path), result.edit!.text)
-  openInEditor(request.editor, root, result.location)
-  return { ok: true, saved: Boolean(save), location: result.location, alsoInTests: result.alsoInTests, chosenByModel: result.chosenByModel }
+  const result = find(readSources(root), request.text, request.start, request.end, request.context, modelChooser(request))
+  if (result.ok) openInEditor(request.editor, root, result.location)
+  return result
 }
 
 try {

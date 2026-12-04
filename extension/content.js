@@ -1,7 +1,11 @@
-// Option-click text to edit it and write the change to source.
-// Option-Shift-click to open it in the editor without changing it.
+// Hold Option to highlight the text under the pointer, and Option-click to open it in the editor.
+// When the pointer is over marked text, only the marked text is used.
+// On a site that is not set up, Option-click offers to choose its source folder.
 
 const collapse = (/** @type {string} */ text) => text.replace(/\s+/g, ' ').trim()
+
+const contains = (/** @type {Range} */ range, /** @type {number} */ x, /** @type {number} */ y) =>
+  [...range.getClientRects()].some((rect) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom)
 
 /** Finds the text node under a point, including inside buttons and links. */
 function textNodeAt(/** @type {number} */ x, /** @type {number} */ y) {
@@ -15,28 +19,60 @@ function textNodeAt(/** @type {number} */ x, /** @type {number} */ y) {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!collapse(node.textContent ?? '')) continue
     range.selectNodeContents(node)
-    for (const rect of range.getClientRects()) {
-      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return /** @type {Text} */ (node)
-    }
+    if (contains(range, x, y)) return /** @type {Text} */ (node)
   }
   return null
+}
+
+/** The marked text when the point is over it, or else the text node under the point. */
+function rangeAt(/** @type {number} */ x, /** @type {number} */ y) {
+  const selection = getSelection()
+  if (selection && !selection.isCollapsed && selection.rangeCount) {
+    const range = selection.getRangeAt(0)
+    if (collapse(range.toString()) && contains(range, x, y)) return range
+  }
+  const node = textNodeAt(x, y)
+  if (!node) return null
+  const range = document.createRange()
+  range.selectNodeContents(node)
+  return range
+}
+
+/**
+ * The text to look for, with the pointed-at part as [start, end). Marked text within one text node
+ * keeps the rest of the node around it, which helps tell equal matches apart.
+ */
+function textFor(/** @type {Range} */ range) {
+  const node = range.startContainer
+  if (node !== range.endContainer || !(node instanceof Text)) {
+    const text = collapse(range.toString())
+    return { text, start: 0, end: text.length }
+  }
+  const text = collapse(node.data)
+  const offset = (/** @type {number} */ index) => Math.min(text.length, node.data.slice(0, index).replace(/\s+/g, ' ').trimStart().length)
+  let start = offset(range.startOffset)
+  let end = offset(range.endOffset)
+  while (text[start] === ' ') start++
+  while (text[end - 1] === ' ') end--
+  return { text, start, end }
 }
 
 /**
  * Clues that help choose between equal matches: markup of the element and its parent,
  * and other text shown near it, which tends to live in the same file.
  */
-function contextFor(/** @type {Text} */ node) {
+function contextFor(/** @type {Range} */ range, /** @type {string} */ own) {
+  const container = range.commonAncestorContainer
+  const element = container instanceof Element ? container : container.parentElement
   const markup = new Set()
-  for (let el = node.parentElement, depth = 0; el && depth < 2; el = el.parentElement, depth++) {
+  for (let el = element, depth = 0; el && depth < 2; el = el.parentElement, depth++) {
     markup.add(`<${el.localName}`)
     for (const name of el.classList) markup.add(name)
     for (const { name, value } of el.attributes) if (name !== 'class' && name !== 'style' && value) markup.add(`${name}="${value}"`)
   }
 
-  const own = collapse(node.data)
   const nearby = new Set()
-  for (let el = node.parentElement, depth = 0; el && depth < 6 && nearby.size < 8; el = el.parentElement, depth++) {
+  for (let el = element, depth = 0; el && depth < 6 && nearby.size < 8; el = el.parentElement, depth++) {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
     for (let text = walker.nextNode(); text && nearby.size < 15; text = walker.nextNode()) {
       if (text.parentElement?.closest('script, style, noscript, template')) continue
@@ -53,38 +89,48 @@ function createUi() {
   const shadow = root.attachShadow({ mode: 'closed' })
   shadow.innerHTML = `
     <style>
-      textarea, output {
-        position: fixed; z-index: 2147483647; box-sizing: border-box;
+      output, form {
+        position: fixed; z-index: 2147483647; right: 16px; bottom: 16px; max-width: 480px;
+        box-sizing: border-box; margin: 0; white-space: pre-wrap;
         font: 14px/1.4 system-ui, sans-serif; color: #111; background: #fff;
         border: 2px solid #2563eb; border-radius: 6px; padding: 6px 8px;
         box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
       }
-      textarea { resize: none; overflow: hidden; }
-      output { right: 16px; bottom: 16px; max-width: 480px; white-space: pre-wrap; }
       output.error { border-color: #dc2626; }
+      form { display: grid; gap: 8px; padding: 10px 12px; }
+      p { margin: 0; }
+      div { display: flex; gap: 8px; }
+      button {
+        font: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer;
+        border: 1px solid #d6d3d1; background: #f5f5f4; color: #111;
+      }
+      button[value="choose"] { border-color: #2563eb; background: #2563eb; color: #fff; }
       [hidden] { display: none; }
     </style>
-    <textarea hidden rows="1"></textarea>
     <output hidden></output>
+    <form method="dialog" hidden>
+      <p>Open text from ${location.host} in your editor?</p>
+      <div>
+        <button value="choose">Choose source folder…</button>
+        <button value="ignore">Not on this site</button>
+      </div>
+    </form>
   `
   document.body.append(root)
   return {
     root,
-    textarea: /** @type {HTMLTextAreaElement} */ (shadow.querySelector('textarea')),
     output: /** @type {HTMLOutputElement} */ (shadow.querySelector('output')),
+    form: /** @type {HTMLFormElement} */ (shadow.querySelector('form')),
   }
 }
 
 /** @type {ReturnType<typeof createUi> | null} */
 let ui = null
-/** @type {{ node: Text, original: string } | null} */
-let editing = null
 /** @type {number | undefined} */
 let toastTimer
 
 function toast(/** @type {string} */ message, /** @type {boolean} */ isError) {
-  if (!ui) return
-  const { output } = ui
+  const { output } = (ui ??= createUi())
   output.textContent = message
   output.className = isError ? 'error' : ''
   output.hidden = false
@@ -95,99 +141,110 @@ function toast(/** @type {string} */ message, /** @type {boolean} */ isError) {
 function describe(/** @type {any} */ result) {
   const where = (/** @type {any} */ l) => `${l.path}:${l.line}`
   if (!result.ok) return [result.error, ...result.candidates.map(where)].join('\n')
-  const lines = [`${result.saved ? 'Saved' : result.chosenByModel ? 'Probably' : 'Found'} in ${where(result.location)}`]
-  if (result.chosenByModel) lines.push('Picked by the on-device model. Not saved, so check it in the editor.')
-  const tests = result.alsoInTests
-  if (tests.length) lines.push('Also in tests:', ...tests.slice(0, 3).map(where), ...(tests.length > 3 ? [`and ${tests.length - 3} more`] : []))
-  return lines.join('\n')
+  if (result.chosenByModel) return `Probably in ${where(result.location)}\nPicked by the on-device model.`
+  return `Found in ${where(result.location)}`
 }
 
-/** Sends the change to the host. Returns whether it succeeded. */
-async function send(/** @type {Text} */ node, /** @type {string} */ oldText, /** @type {string} */ newText) {
+async function open(/** @type {Range} */ range) {
+  const { text, start, end } = textFor(range)
   try {
-    const result = await browser.runtime.sendMessage({ type: 'edit', url: location.href, oldText, newText, context: contextFor(node) })
+    const context = contextFor(range, text)
+    const result = await browser.runtime.sendMessage({ type: 'find', url: location.href, text, start, end, context })
     toast(describe(result), !result.ok)
-    return result.ok
   } catch (error) {
     toast(`Retext host failed: ${error instanceof Error ? error.message : error}`, true)
-    return false
   }
 }
 
-function fitHeight(/** @type {HTMLTextAreaElement} */ textarea) {
-  textarea.style.height = 'auto'
-  textarea.style.height = `${textarea.scrollHeight + 4}px`
-}
-
-function startEditing(/** @type {Text} */ node) {
-  const { textarea } = ui ?? (ui = setUpUi())
-  editing = { node, original: node.data }
-  const range = document.createRange()
-  range.selectNodeContents(node)
-  const rect = range.getBoundingClientRect()
-  textarea.value = collapse(node.data)
-  textarea.style.left = `${Math.max(8, rect.left - 10)}px`
-  textarea.style.top = `${Math.max(8, rect.top - 8)}px`
-  textarea.style.width = `${Math.min(window.innerWidth - 16, Math.max(rect.width + 20, 240))}px`
-  textarea.hidden = false
-  fitHeight(textarea)
-  textarea.focus()
-  textarea.select()
-}
-
-async function stopEditing(/** @type {boolean} */ save) {
-  if (!editing || !ui) return
-  const { node, original } = editing
-  editing = null
-  ui.textarea.hidden = true
-  const oldText = collapse(original)
-  const newText = collapse(ui.textarea.value)
-  if (save && newText && newText !== oldText && (await send(node, oldText, newText))) return
-  node.data = original
-}
-
-function setUpUi() {
-  const created = createUi()
-  const { textarea } = created
-
-  // Live preview, keeping the source whitespace around the text.
-  textarea.addEventListener('input', () => {
-    fitHeight(textarea)
-    if (!editing) return
-    const [lead] = editing.original.match(/^\s*/) ?? ['']
-    const [trail] = editing.original.match(/\s*$/) ?? ['']
-    editing.node.data = lead + textarea.value + trail
-  })
-  textarea.addEventListener('keydown', (event) => {
-    event.stopPropagation()
-    if (event.key === 'Escape') void stopEditing(false)
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault()
-      void stopEditing(true)
+/** Asks for the site's source folder, then opens the text. Or stops asking on this site. */
+function offerSetUp(/** @type {Range} */ range) {
+  const { form } = (ui ??= createUi())
+  form.hidden = false
+  form.querySelector('button')?.focus()
+  form.onsubmit = async (event) => {
+    event.preventDefault()
+    form.hidden = true
+    const settings = await loadSettings()
+    const origin = location.origin
+    if (event.submitter?.getAttribute('value') === 'ignore') {
+      await saveSettings({ ...settings, ignored: [...settings.ignored, origin] })
+      return
     }
-  })
-  textarea.addEventListener('blur', () => void stopEditing(false))
-  return created
+    try {
+      const { path } = await browser.runtime.sendMessage({ type: 'chooseFolder' })
+      if (!path) return
+      await saveSettings({ ...settings, sites: [...settings.sites, { origin, root: path }] })
+      mode = 'on'
+      await open(range)
+    } catch (error) {
+      toast(`Retext host failed: ${error instanceof Error ? error.message : error}`, true)
+    }
+  }
 }
 
-// Only sites set up in Retext take Option-click; everywhere else the browser keeps it.
-let enabled = false
-const updateEnabled = async () => (enabled = Boolean(siteFor(await loadSettings(), location.href)))
-void updateEnabled()
-browser.storage.local.onChanged.addListener(() => void updateEnabled())
+// Highlights paint over the text, so the layout never shifts.
+const highlight = new Highlight()
+CSS.highlights.set('retext', highlight)
+
+let pointer = { x: 0, y: 0 }
+
+function updateHighlight(/** @type {boolean} */ optionHeld) {
+  highlight.clear()
+  const range = mode === 'on' && optionHeld ? rangeAt(pointer.x, pointer.y) : null
+  if (range) highlight.add(range)
+}
+
+/**
+ * Sites set up in Retext take Option-click. On other web pages the first Option-click offers
+ * to set the site up, until it is turned down. Everywhere else the browser keeps Option-click.
+ * @type {'on' | 'ask' | 'off'}
+ */
+let mode = 'off'
+async function updateMode() {
+  const settings = await loadSettings()
+  if (siteFor(settings, location.href)) mode = 'on'
+  else mode = location.protocol.startsWith('http') && !settings.ignored.includes(location.origin) ? 'ask' : 'off'
+}
+void updateMode()
+browser.storage.local.onChanged.addListener(() => void updateMode())
 
 window.addEventListener(
-  'click',
+  'mousemove',
   (event) => {
-    if (!enabled || !event.altKey || (ui && event.composedPath().includes(ui.root))) return
-    const node = textNodeAt(event.clientX, event.clientY)
-    if (!node) return
+    pointer = { x: event.clientX, y: event.clientY }
+    if (event.altKey || highlight.size) updateHighlight(event.altKey)
+  },
+  { capture: true, passive: true },
+)
+window.addEventListener('keydown', (event) => event.key === 'Alt' && updateHighlight(true), true)
+window.addEventListener('keyup', (event) => event.key === 'Alt' && updateHighlight(false), true)
+window.addEventListener('blur', () => updateHighlight(false))
+
+/** The text picked on mousedown, before the browser clears the selection, and used on click. */
+/** @type {Range | null} */
+let picked = null
+
+window.addEventListener(
+  'mousedown',
+  (event) => {
+    if (ui && !event.composedPath().includes(ui.root)) ui.form.hidden = true
+    picked = mode !== 'off' && event.altKey && event.button === 0 ? rangeAt(event.clientX, event.clientY) : null
+    if (!picked) return
     event.preventDefault()
     event.stopImmediatePropagation()
-    if (event.shiftKey) {
-      ui ??= setUpUi()
-      void send(node, collapse(node.data), collapse(node.data))
-    } else startEditing(node)
   },
   true,
 )
+window.addEventListener(
+  'click',
+  (event) => {
+    if (!picked) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (mode === 'on') void open(picked)
+    else offerSetUp(picked)
+    picked = null
+  },
+  true,
+)
+window.addEventListener('keydown', (event) => event.key === 'Escape' && ui && (ui.form.hidden = true), true)

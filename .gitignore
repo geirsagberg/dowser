@@ -4,3 +4,4 @@ host/retext-choose
 .DS_Store
 dist/
 extension/.amo-upload-uuid
+.env

@@ -1,6 +1,7 @@
-// Sends edits to the native host with the site's repository folder and the editor command.
+// Sends lookups to the native host with the site's repository folder and the editor command.
 
 browser.runtime.onMessage.addListener(async (request, sender) => {
+  if (request.type === 'chooseFolder') return browser.runtime.sendNativeMessage('retext', request)
   const settings = await loadSettings()
   const site = siteFor(settings, sender.url ?? '')
   if (!site) return { ok: false, error: 'This site is not set up in Retext.', candidates: [] }
