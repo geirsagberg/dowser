@@ -50,11 +50,6 @@ Run `npm run zen`, `npm run firefox` or `npm run chrome` to start the browser wi
 
 ## Releasing
 
-Releases are signed with Mozilla as an unlisted extension. Create API keys at addons.mozilla.org under Developer Hub → Manage API Keys, and put them in `.env` in the main checkout. Worktrees read it from there:
+Run the Release workflow in GitHub Actions and pick patch, minor or major. It raises the version in `extension/manifest.json`, signs it with Mozilla as an unlisted extension, commits and tags the version, pushes, and publishes `retext.xpi` as a GitHub release. It reads the Mozilla API keys from the `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` repository secrets. Create the keys at addons.mozilla.org under Developer Hub → Manage API Keys.
 
-```sh
-WEB_EXT_API_KEY=…
-WEB_EXT_API_SECRET=…
-```
-
-Then run `npm run release`, or `npm run release minor` or `major`. It raises the version in `extension/manifest.json`, signs it, commits and tags the version, pushes, and publishes `dist/retext.xpi` as a GitHub release.
+To release from your machine instead, put the keys in `.env` in the main checkout and run `npm run release`, or `npm run release minor` or `major`. Worktrees read `.env` from the main checkout.
