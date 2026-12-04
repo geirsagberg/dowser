@@ -1,6 +1,6 @@
 // Raises the extension version, signs it with Mozilla as an unlisted add-on,
 // and publishes it as a GitHub release.
-// Usage: npm run release [patch|minor|major]. Puts the signed .xpi in dist/retext.xpi.
+// Usage: npm run release [patch|minor|major]. Puts the signed .xpi in dist/dowser.xpi.
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -41,7 +41,7 @@ try {
 // A fixed name gives the latest release a stable download link.
 const signed = readdirSync('dist').find((name) => name.endsWith(`-${next}.xpi`))
 if (!signed) throw new Error(`No signed .xpi for ${next} in dist/.`)
-const xpi = join('dist', 'retext.xpi')
+const xpi = join('dist', 'dowser.xpi')
 renameSync(join('dist', signed), xpi)
 
 const tag = `v${next}`

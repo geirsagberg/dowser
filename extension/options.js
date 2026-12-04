@@ -46,11 +46,11 @@ function addRow(/** @type {Partial<Site>} */ site = {}) {
   field(row, 'choose').addEventListener('click', async () => {
     statusLine.textContent = 'Choose a folder in the dialog…'
     try {
-      const { path } = await browser.runtime.sendNativeMessage('retext', { type: 'chooseFolder' })
+      const { path } = await browser.runtime.sendNativeMessage('dowser', { type: 'chooseFolder' })
       if (path) field(row, 'root').value = path
       await save()
     } catch (error) {
-      statusLine.textContent = `Could not reach the Retext host. Run npm run setup. (${error instanceof Error ? error.message : error})`
+      statusLine.textContent = `Could not reach the Dowser host. Run npm run setup. (${error instanceof Error ? error.message : error})`
     }
   })
   sitesList.append(row)

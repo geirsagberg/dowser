@@ -172,7 +172,7 @@ async function open(/** @type {Range} */ range) {
     if (result.ok && !(await loadSettings()).editor) offerEditor(range, describe(result))
     else toast(describe(result), !result.ok)
   } catch (error) {
-    toast(`Retext host failed: ${error instanceof Error ? error.message : error}`, true)
+    toast(`Dowser host failed: ${error instanceof Error ? error.message : error}`, true)
   }
 }
 
@@ -199,7 +199,7 @@ function offerEditor(/** @type {Range} */ range, /** @type {string} */ message) 
       await saveSettings({ ...(await loadSettings()), editor })
       await open(range)
     } catch (error) {
-      toast(`Retext host failed: ${error instanceof Error ? error.message : error}`, true)
+      toast(`Dowser host failed: ${error instanceof Error ? error.message : error}`, true)
     }
   }
 }
@@ -225,14 +225,14 @@ function offerSetUp(/** @type {Range} */ range) {
       mode = 'on'
       await open(range)
     } catch (error) {
-      toast(`Retext host failed: ${error instanceof Error ? error.message : error}`, true)
+      toast(`Dowser host failed: ${error instanceof Error ? error.message : error}`, true)
     }
   }
 }
 
 // Highlights paint over the text, so the layout never shifts.
 const highlight = new Highlight()
-CSS.highlights.set('retext', highlight)
+CSS.highlights.set('dowser', highlight)
 
 let pointer = { x: 0, y: 0 }
 
@@ -240,11 +240,11 @@ function updateHighlight(/** @type {boolean} */ optionHeld) {
   highlight.clear()
   const range = mode === 'on' && optionHeld ? rangeAt(pointer.x, pointer.y) : null
   if (range) highlight.add(range)
-  document.documentElement.classList.toggle('retext-pointing', highlight.size > 0)
+  document.documentElement.classList.toggle('dowser-pointing', highlight.size > 0)
 }
 
 /**
- * Sites set up in Retext take Option-click. On other web pages the first Option-click offers
+ * Sites set up in Dowser take Option-click. On other web pages the first Option-click offers
  * to set the site up, until it is turned down. Everywhere else the browser keeps Option-click.
  * @type {'on' | 'ask' | 'off'}
  */

@@ -12,19 +12,19 @@ const hostDir = join(root, 'host')
 const extensionDir = join(root, 'extension')
 const appSupport = join(homedir(), 'Library', 'Application Support')
 const extensionManifest = JSON.parse(readFileSync(join(extensionDir, 'manifest.json'), 'utf8'))
-const launcher = join(hostDir, 'retext-host.sh')
+const launcher = join(hostDir, 'dowser-host.sh')
 
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 // The browser starts the host with a minimal PATH, so point at this Node binary directly.
 writeFileSync(launcher, `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(join(hostDir, 'host.ts'))}\n`)
 chmodSync(launcher, 0o755)
 
-const host = { name: 'retext', description: 'Finds page text in source files and opens it in the editor', path: launcher, type: 'stdio' }
+const host = { name: 'dowser', description: 'Finds page text in source files and opens it in the editor', path: launcher, type: 'stdio' }
 
 function register(browserDir: string, access: object) {
   const dir = join(browserDir, 'NativeMessagingHosts')
   mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, 'retext.json'), JSON.stringify({ ...host, ...access }, null, 2) + '\n')
+  writeFileSync(join(dir, 'dowser.json'), JSON.stringify({ ...host, ...access }, null, 2) + '\n')
   console.log(`Registered the host in ${dir}`)
 }
 
@@ -56,7 +56,7 @@ for (const dir of [...chromiumBrowsers, join(root, '.profiles', 'chrome')]) {
 
 // Picks between equal matches with the on-device Apple Intelligence model. Optional.
 try {
-  execFileSync('swiftc', ['-O', join(hostDir, 'choose.swift'), '-o', join(hostDir, 'retext-choose')], { stdio: 'inherit' })
+  execFileSync('swiftc', ['-O', join(hostDir, 'choose.swift'), '-o', join(hostDir, 'dowser-choose')], { stdio: 'inherit' })
   console.log('Built the on-device model chooser')
 } catch {
   console.log('Skipped the on-device model chooser: needs Xcode and macOS 26 or later')
@@ -64,9 +64,9 @@ try {
 
 const firefoxApps = ['/Applications/Zen.app', '/Applications/Firefox.app'].filter(existsSync)
 if (firefoxApps.length > 0) {
-  const response = await fetch('https://github.com/geirsagberg/retext/releases/latest/download/retext.xpi')
+  const response = await fetch('https://github.com/geirsagberg/dowser/releases/latest/download/dowser.xpi')
   if (response.ok) {
-    const xpi = join(root, 'dist', 'retext.xpi')
+    const xpi = join(root, 'dist', 'dowser.xpi')
     mkdirSync(join(root, 'dist'), { recursive: true })
     writeFileSync(xpi, Buffer.from(await response.arrayBuffer()))
     for (const app of firefoxApps) execFileSync('open', ['-a', app, xpi])

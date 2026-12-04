@@ -4,12 +4,12 @@
 /** @type {any} */ (globalThis).importScripts?.('settings.js')
 
 async function handle(/** @type {any} */ request, /** @type {browser.runtime.MessageSender} */ sender) {
-  if (request.type === 'chooseFolder') return browser.runtime.sendNativeMessage('retext', request)
+  if (request.type === 'chooseFolder') return browser.runtime.sendNativeMessage('dowser', request)
   if (request.type === 'openOptions') return browser.runtime.openOptionsPage()
   const settings = await loadSettings()
   const site = siteFor(settings, sender.url ?? '')
-  if (!site) return { ok: false, error: 'This site is not set up in Retext.', candidates: [] }
-  return browser.runtime.sendNativeMessage('retext', { ...request, root: site.root, editor: settings.editor })
+  if (!site) return { ok: false, error: 'This site is not set up in Dowser.', candidates: [] }
+  return browser.runtime.sendNativeMessage('dowser', { ...request, root: site.root, editor: settings.editor })
 }
 
 // Chromium does not accept a returned promise as the reply, so answer through sendResponse.

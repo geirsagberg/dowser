@@ -68,7 +68,7 @@ function chooseFolder(): { path: string | null } {
   }
 }
 
-const chooserPath = join(import.meta.dirname, 'retext-choose')
+const chooserPath = join(import.meta.dirname, 'dowser-choose')
 
 /** Asks the on-device model to pick a candidate, when the chooser is built. */
 function modelChooser(request: FindRequest): Chooser | undefined {

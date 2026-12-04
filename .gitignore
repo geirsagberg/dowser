@@ -1,6 +1,6 @@
 node_modules/
-host/retext-host.sh
-host/retext-choose
+host/dowser-host.sh
+host/dowser-choose
 .DS_Store
 dist/
 extension/.amo-upload-uuid

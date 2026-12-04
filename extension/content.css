@@ -1,9 +1,9 @@
-::highlight(retext) {
+::highlight(dowser) {
   background-color: rgb(37 99 235 / 0.25);
 }
 
 /* A highlight cannot set the cursor, so the content script marks the page while one shows. */
-.retext-pointing,
-.retext-pointing * {
+.dowser-pointing,
+.dowser-pointing * {
   cursor: pointer !important;
 }
