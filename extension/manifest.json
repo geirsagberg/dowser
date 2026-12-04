@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Retext",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Open text on a page at its source in your editor.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAswz5OvkcHPDNtn2Veip2nTl8UE817EkWApwwrTnfI0XCnmMfURwQCUkSoWZi6WhLcOYhX61cwMmPxM+yZnRhf31m1gcwnsnpAerVKJh4Kh9A6EipVeE3EKLsI9r2C1a+VFg7B7W76V1jdL2IQG7cd9YEaoZsdnce4NAwkqiueEmG+tq+bo6WGqraIRSh5/3zIJLIWI+sneC8/1AxIsA00sCEiU7BFWGAy1TPCQJ8mFN9fNJQyPJmYvlqKHrlj8vP9mWjdY+UOw0IJBDhf6SVBGTUibKM0ZOrRQXBrHh/Ia0U/U74EaxhOeqALJawZ/rI2tydyxgM7+hycQwRah9nzwIDAQAB",
   "browser_specific_settings": {
