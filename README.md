@@ -20,6 +20,8 @@ In Firefox or Zen, it also opens the latest signed extension. Confirm the instal
 
 In Chrome, Brave, Edge, Vivaldi, Opera, Arc or Helium, open the extensions page, turn on developer mode, choose **Load unpacked** and pick the `extension` folder in the clone.
 
+When the host is missing or out of date, the extension's settings show how to install it.
+
 To update, run `git pull` and `npm run setup` again. In a Chromium browser, also click the reload button on Dowser in the extensions page.
 
 Option-click text on a site to set it up, or click the Dowser toolbar button to open the settings with a row ready for the current site. Pick the folder with the site's source and the editor to open. The editor command runs in your login shell.

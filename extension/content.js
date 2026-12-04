@@ -105,7 +105,7 @@ function createUi() {
         font: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer;
         border: 1px solid #d6d3d1; background: #f5f5f4; color: #111;
       }
-      button[value="choose"] { border-color: #2563eb; background: #2563eb; color: #fff; }
+      button[value="choose"], button[value="install"] { border-color: #2563eb; background: #2563eb; color: #fff; }
       [hidden] { display: none; }
     </style>
     <output hidden></output>
@@ -120,6 +120,10 @@ function createUi() {
       <p></p>
       <div></div>
     </form>
+    <form class="host" method="dialog" hidden>
+      <p>Dowser's host is not installed on this computer, or does not work.</p>
+      <div><button value="install">How to install</button></div>
+    </form>
   `
   document.body.append(root)
   return {
@@ -127,6 +131,7 @@ function createUi() {
     output: /** @type {HTMLOutputElement} */ (shadow.querySelector('output')),
     setUpForm: /** @type {HTMLFormElement} */ (shadow.querySelector('form.set-up')),
     editorForm: /** @type {HTMLFormElement} */ (shadow.querySelector('form.editor')),
+    hostForm: /** @type {HTMLFormElement} */ (shadow.querySelector('form.host')),
   }
 }
 
@@ -139,6 +144,7 @@ function hideForms() {
   if (!ui) return
   ui.setUpForm.hidden = true
   ui.editorForm.hidden = true
+  ui.hostForm.hidden = true
 }
 
 function toast(/** @type {string} */ message, /** @type {boolean} */ isError) {
@@ -160,8 +166,26 @@ function describe(/** @type {any} */ result) {
 /** Sends a message to the background script, which replies with { result } or { error }. */
 async function ask(/** @type {object} */ message) {
   const reply = await browser.runtime.sendMessage(message)
-  if ('error' in reply) throw new Error(reply.error)
+  if ('error' in reply) throw reply.hostUnreachable ? new HostUnreachable(reply.error) : new Error(reply.error)
   return reply.result
+}
+
+function fail(/** @type {unknown} */ error) {
+  if (error instanceof HostUnreachable) offerInstall()
+  else toast(`Dowser host failed: ${error instanceof Error ? error.message : error}`, true)
+}
+
+/** Offers the settings, which show how to install the host. */
+function offerInstall() {
+  const { output, hostForm: form } = (ui ??= createUi())
+  output.hidden = true
+  form.hidden = false
+  form.querySelector('button')?.focus()
+  form.onsubmit = (event) => {
+    event.preventDefault()
+    form.hidden = true
+    void ask({ type: 'openOptions' })
+  }
 }
 
 async function open(/** @type {Range} */ range) {
@@ -172,7 +196,7 @@ async function open(/** @type {Range} */ range) {
     if (result.ok && !(await loadSettings()).editor) offerEditor(range, describe(result))
     else toast(describe(result), !result.ok)
   } catch (error) {
-    toast(`Dowser host failed: ${error instanceof Error ? error.message : error}`, true)
+    fail(error)
   }
 }
 
@@ -199,7 +223,7 @@ function offerEditor(/** @type {Range} */ range, /** @type {string} */ message) 
       await saveSettings({ ...(await loadSettings()), editor })
       await open(range)
     } catch (error) {
-      toast(`Dowser host failed: ${error instanceof Error ? error.message : error}`, true)
+      fail(error)
     }
   }
 }
@@ -225,7 +249,7 @@ function offerSetUp(/** @type {Range} */ range) {
       mode = 'on'
       await open(range)
     } catch (error) {
-      toast(`Dowser host failed: ${error instanceof Error ? error.message : error}`, true)
+      fail(error)
     }
   }
 }

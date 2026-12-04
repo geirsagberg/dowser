@@ -6,6 +6,22 @@ const preset = /** @type {HTMLSelectElement} */ (document.getElementById('editor
 const customEditor = /** @type {HTMLDivElement} */ (document.getElementById('custom-editor'))
 const command = /** @type {HTMLInputElement} */ (document.getElementById('editor-command'))
 const statusLine = /** @type {HTMLParagraphElement} */ (document.getElementById("status"))
+const hostSection = /** @type {HTMLElement} */ (document.getElementById('host'))
+const hostProblemLine = /** @type {HTMLParagraphElement} */ (document.getElementById('host-problem'))
+const checkHostButton = /** @type {HTMLButtonElement} */ (document.getElementById('check-host'))
+
+/** Shows how to install the host while it does not work. */
+async function checkHost() {
+  const problem = await hostProblem()
+  hostSection.hidden = !problem
+  hostProblemLine.textContent = problem ?? ''
+  return !problem
+}
+
+checkHostButton.addEventListener('click', async () => {
+  if (await checkHost()) statusLine.textContent = 'The host works'
+})
+void checkHost()
 
 /** The address as an origin, or null if it is not a valid web address. */
 function toOrigin(/** @type {string} */ value) {
@@ -49,8 +65,10 @@ function addRow(/** @type {Partial<Site>} */ site = {}) {
       const { path } = await browser.runtime.sendNativeMessage('dowser', { type: 'chooseFolder' })
       if (path) field(row, 'root').value = path
       await save()
-    } catch (error) {
-      statusLine.textContent = `Could not reach the Dowser host. Run npm run setup. (${error instanceof Error ? error.message : error})`
+    } catch {
+      statusLine.textContent = ''
+      await checkHost()
+      hostSection.scrollIntoView()
     }
   })
   sitesList.append(row)

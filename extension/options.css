@@ -110,6 +110,27 @@ select {
   min-width: 200px;
 }
 
+pre,
+code {
+  font: 13px/1.5 ui-monospace, monospace;
+}
+
+pre {
+  margin: 0 0 12px;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.error {
+  color: var(--error);
+}
+
+.error:empty {
+  display: none;
+}
+
 #custom-editor {
   margin-top: 12px;
 }

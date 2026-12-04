@@ -23,6 +23,24 @@ function saveSettings(/** @type {Settings} */ settings) {
   return browser.storage.local.set({ settings })
 }
 
+/** The host could not be started or did not reply, so it needs installing. */
+class HostUnreachable extends Error {}
+
+/**
+ * Why the native host does not work, or null when it answers. The host reports its own failures
+ * as { ok: false }, so a rejection means it is not installed or could not start.
+ * @returns {Promise<string | null>}
+ */
+async function hostProblem() {
+  try {
+    const reply = await browser.runtime.sendNativeMessage('dowser', { type: 'ping' })
+    // A host from before the ping message fails it, and needs updating.
+    return reply?.ok ? null : 'The host is out of date.'
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
 function siteFor(/** @type {Settings} */ settings, /** @type {string} */ url) {
   const origin = new URL(url).origin
   return settings.sites.find((site) => site.origin === origin)

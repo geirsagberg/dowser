@@ -7,7 +7,7 @@ import { extname, join } from 'node:path'
 import { find, type Chooser, type Context, type Location, type SourceFile } from './find.ts'
 
 type FindRequest = { type: 'find'; root: string; editor: string; url: string; text: string; start: number; end: number; context: Context }
-type Request = { type: 'chooseFolder' } | FindRequest
+type Request = { type: 'ping' } | { type: 'chooseFolder' } | FindRequest
 
 const extensions = new Set(['.cshtml', '.razor', '.html', '.tsx', '.jsx', '.ts', '.js', '.vue', '.svelte', '.json', '.resx', '.cs'])
 
@@ -86,6 +86,7 @@ function modelChooser(request: FindRequest): Chooser | undefined {
 }
 
 async function handle(request: Request) {
+  if (request.type === 'ping') return { ok: true }
   if (request.type === 'chooseFolder') return chooseFolder()
   const root = request.root.replace(/^~(?=\/)/, homedir())
 
