@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Retext settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Retext</h1>
+      <p class="lead">Option-click text on a site below to edit it in source. Option-Shift-click to open it in the editor.</p>
+
+      <section aria-labelledby="sites-heading">
+        <h2 id="sites-heading">Sites</h2>
+        <p class="hint">Each site maps to the folder with its source. In a monorepo, pick the app's folder.</p>
+        <ul id="sites"></ul>
+        <button type="button" id="add-site">Add site</button>
+      </section>
+
+      <section aria-labelledby="editor-heading">
+        <h2 id="editor-heading">Editor</h2>
+        <label for="editor-preset">Open the text in</label>
+        <select id="editor-preset">
+          <option value="">Nothing</option>
+          <option value="zed {file}:{line}:{column}">Zed</option>
+          <option value="code --goto {file}:{line}:{column}">VS Code</option>
+          <option value="cursor --goto {file}:{line}:{column}">Cursor</option>
+          <option value="custom">Custom command</option>
+        </select>
+        <div id="custom-editor" hidden>
+          <label for="editor-command">Command</label>
+          <input id="editor-command" type="text" spellcheck="false" placeholder="idea --line {line} {file}" />
+          <p class="hint">Runs in your login shell. Use {file}, {line} and {column}.</p>
+        </div>
+      </section>
+
+      <p id="status" role="status"></p>
+    </main>
+
+    <template id="site-row">
+      <li>
+        <label>Address <input name="origin" type="url" spellcheck="false" placeholder="http://localhost:5173" /></label>
+        <label>Folder <input name="root" type="text" spellcheck="false" placeholder="/Users/you/Projects/app" /></label>
+        <div class="actions">
+          <button type="button" name="choose">Choose…</button>
+          <button type="button" name="remove">Remove</button>
+        </div>
+      </li>
+    </template>
+
+    <script src="settings.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "retext",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install-host": "node host/install.ts",
+    "test": "node --test host/",
+    "typecheck": "tsc && tsc -p extension",
+    "sign": "web-ext sign --source-dir extension --ignore-files tsconfig.json --channel unlisted --artifacts-dir dist",
+    "zen": "web-ext run --source-dir extension --firefox /Applications/Zen.app/Contents/MacOS/zen",
+    "firefox": "web-ext run --source-dir extension"
+  },
+  "devDependencies": {
+    "@types/firefox-webext-browser": "^120.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "web-ext": "^8.0.0"
+  }
+}
