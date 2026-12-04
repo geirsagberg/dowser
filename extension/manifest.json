@@ -11,8 +11,16 @@
       "data_collection_permissions": { "required": ["none"] }
     }
   },
+  "icons": { "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "permissions": ["nativeMessaging", "storage", "activeTab"],
-  "action": { "default_title": "Retext settings" },
+  "action": {
+    "default_title": "Retext settings",
+    "default_icon": { "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+    "theme_icons": [
+      { "light": "icons/icon-light.svg", "dark": "icons/icon-dark.svg", "size": 16 },
+      { "light": "icons/icon-light.svg", "dark": "icons/icon-dark.svg", "size": 32 }
+    ]
+  },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "background": { "scripts": ["settings.js", "background.js"], "service_worker": "background.js" },
   "content_scripts": [

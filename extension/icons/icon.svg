@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Selection corners around a T: pick text on the page.
+       This mid blue suits light and dark toolbars alike, for Chromium and the add-on lists.
+       icon-dark.svg and icon-light.svg are the same shape in a color for light and dark
+       Firefox toolbars; keep them in sync. Chromium needs PNGs; regenerate them in this folder with:
+       for s in 32 48 128; do rsvg-convert -w $s -h $s icon.svg -o icon-$s.png; done -->
+  <path d="M4 9V6a2 2 0 0 1 2-2h3M23 4h3a2 2 0 0 1 2 2v3M28 23v3a2 2 0 0 1-2 2h-3M9 28H6a2 2 0 0 1-2-2v-3M11 10h10M16 10v12" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
